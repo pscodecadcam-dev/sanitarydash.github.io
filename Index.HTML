@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>รายงานสรุป: ของจ้างเหมาปฏิบัติงานอนามัยสิ่งแวดล้อม</title>
+    
+    <!-- ฟอนต์ Prompt จาก Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS สำหรับการจัด Layout และตกแต่ง -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        prompt: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        'theme-light-green': '#d1e7dd',
+                        'theme-light-blue': '#cff4fc',
+                        'theme-light-gray': '#f8f9fa',
+                        'theme-gray': '#e2e3e5',
+                        'theme-orange': '#fd7e14',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js สำหรับวาดกราฟ -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body { font-family: 'Prompt', sans-serif; background-color: #f8f9fa; }
+        .border-gray-accent { border-left: 4px solid #fd7e14; }
+        .border-gray-bottom { border-bottom: 3px solid #fd7e14; }
+        
+        /* สไตล์ตารางให้สวยงามเข้ากับธีม */
+        table.theme-table { width: 100%; border-collapse: collapse; }
+        table.theme-table th { background-color: #d1e7dd; padding: 12px; text-align: left; border: 1px solid #dee2e6; color: #333;}
+        table.theme-table td { padding: 10px 12px; border: 1px solid #dee2e6; }
+        table.theme-table tbody tr:nth-child(odd) { background-color: #ffffff; }
+        table.theme-table tbody tr:nth-child(even) { background-color: #dcf5f7; } /* ใช้สีฟ้าอ่อนสลับ */
+    </style>
+</head>
+<body class="p-4 md:p-8 text-gray-600">
+
+    <div class="max-w-7xl mx-auto space-y-6">
+        
+        <!-- Header -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border-gray-bottom flex justify-between items-center">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800">📊 ระบบสรุปผลการดำเนินงาน</h2>
+                <p class="text-sm text-gray-500 mt-1">สรุปผลงานของ จ้างเหมาบริการปฏิบัติงานอนามัยสิ่งแวดล้อม (สุนิสา บงแก้ว )</p>
+            </div>
+            <div id="loading" class="hidden flex items-center text-theme-orange">
+                <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-theme-orange" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                กำลังโหลดข้อมูล...
+            </div>
+        </div>
+
+        <!-- ส่วนที่ 1: Dashboard -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Filter Section (ข้อ 1) -->
+            <div class="bg-theme-light-blue p-6 rounded-xl shadow-sm border-gray-accent lg:col-span-1">
+                <h2 class="text-lg font-semibold mb-4 text-gray-700">🔍 ตัวกรองข้อมูล (Filters)</h2>
+                <div class="space-y-4">
+                    <div class="flex justify-center">
+                        <label class="block text-sm font-medium mb-1 w-1/4">ตั้งแต่วันที่</label>
+                        <input type="date" id="filterStartDate" class="w-3/4 p-2 border border-gray-300 rounded outline-none focus:border-theme-orange">
+                    </div>
+                    <div class="flex justify-center">
+                        <label class="block text-sm font-medium mb-1 w-1/4">ถึงวันที่</label>
+                        <input type="date" id="filterEndDate" class="w-3/4 p-2 border border-gray-300 rounded outline-none focus:border-theme-orange">
+                    </div>
+                    <div class="flex justify-center">
+                        <label class="block text-sm font-medium mb-1 w-1/4">งานหลัก</label>
+                        <select id="filterMainTask" class="w-3/4 p-2 border border-gray-300 rounded outline-none focus:border-theme-orange">
+                            <option value="">-- ทั้งหมด --</option>
+                        </select>
+                    </div>
+                    <div class="flex justify-center">
+                        <label class="block text-sm font-medium mb-1 w-1/4">งานย่อย</label>
+                        <select id="filterSubTask" class="w-3/4 p-2 border border-gray-300 rounded outline-none focus:border-theme-orange">
+                            <option value="">-- ทั้งหมด --</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Cards & Chart -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Summary Cards (ข้อ 2) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-theme-light-green p-5 rounded-xl shadow-sm border border-gray-200">
+                        <h2 class="text-sm text-gray-600 font-medium">รวมจำนวนทั้งหมด</h2>
+                        <p class="text-2xl font-bold text-gray-800 mt-2" id="totalQty">0</p>
+                    </div>
+                    <div class="bg-theme-gray p-5 rounded-xl shadow-sm border border-gray-200">
+                        <h2 class="text-sm text-gray-600 font-medium">งานหลัก/งานย่อย ที่พบ</h2>
+                        <p class="text-2xl font-bold text-gray-800 mt-2" id="totalTasks">0</p>
+                    </div>
+                </div>
+
+                <!-- Chart (ข้อ 3) -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                    <h2 class="text-lg font-semibold mb-4 text-gray-700">📈 กราฟแสดงความสัมพันธ์ระหว่าง ปริมาณ และ คุณภาพ</h2>
+                    <canvas id="qualityChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ส่วนที่ 2: Data List และปุ่ม PDF -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+                <h2 class="text-xl font-semibold text-gray-800">ตารางแสดงรายการและปริมาณงานของจ้างเหมาบริการ</h2>
+                <button onclick="generatePDF()" class="bg-theme-orange hover:bg-orange-600 text-white font-medium py-2 px-6 rounded-lg transition shadow-md flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    สร้างรายงาน PDF
+                </button>
+            </div>
+            
+            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                <table class="theme-table" id="dataTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 15%">รหัสรายการ</th>
+                            <th style="width: 15%">งานย่อย</th>
+                            <th style="width: 25%">กิจกรรม</th>
+                            <th style="width: 10%" class="text-center">จำนวน</th>
+                            <th style="width: 15%">คุณภาพ</th>
+                            <th style="width: 20%">Portfolio</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- ข้อมูลจะถูกเติมด้วย Javascript -->
+                        <tr><td colspan="6" class="text-center text-gray-500 py-4">กำลังโหลดข้อมูล...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. กำหนดค่าตั้งต้นของ Sheet
+        const SHEET_ID = '1FRmJFoKrJx04UFB8VatcuM6d7FVECjTxHmvgEGILnuw';
+        
+        // อ้างอิงตาม Column Index: A=0, B=1, C=2... 
+        const COL = {
+            id: 0,        // คอลัมน์ A (รหัสรายการ)
+            date: 1,      // คอลัมน์ B (Timestamp)
+            mainTask: 4,  // คอลัมน์ E (งานหลัก - สมมติฐานเพื่อให้ filter ทำงานได้ หากอยู่คอลัมน์อื่นให้แก้ตัวเลขนี้)
+            subTask: 5,   // คอลัมน์ F (งานย่อย)
+            activity: 6,  // คอลัมน์ G (กิจกรรม)
+            qty: 7,       // คอลัมน์ H (จำนวน)
+            quality: 8,   // คอลัมน์ I (คุณภาพ)
+            portfolio: 11 // คอลัมน์ L (Portfolio)
+        };
+
+        let allData = [];
+        let filteredData = [];
+        let chartInstance = null;
+
+        // 2. ฟังก์ชันโหลดข้อมูล (แก้ไขการดึงข้อมูลให้แม่นยำและทนทานขึ้น)
+        async function fetchData() {
+            document.getElementById('loading').classList.remove('hidden');
+            // เพิ่ม &headers=1 เพื่อให้อ่านข้ามบรรทัดหัวตารางได้ปลอดภัยขึ้น
+            const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=1`;
+            
+            try {
+                const response = await fetch(url);
+                const text = await response.text();
+                
+                // ใช้การหา Index ของปีกกาเพื่อสกัดเอาเฉพาะส่วนที่เป็น JSON ออกมา
+                const startIdx = text.indexOf('{');
+                const endIdx = text.lastIndexOf('}');
+                
+                if (startIdx === -1 || endIdx === -1) {
+                    throw new Error("รูปแบบที่ได้รับไม่ใช่ JSON (อาจเป็นหน้า Login เพราะไม่ได้แชร์ลิงก์ Sheet เป็นแบบ 'ทุกคนที่มีลิงก์')");
+                }
+                
+                const jsonStr = text.substring(startIdx, endIdx + 1);
+                const json = JSON.parse(jsonStr);
+                
+                // พิมพ์ข้อมูลลง Console ให้สามารถกด F12 ตรวจสอบดูใน VSCode ได้ง่าย
+                console.log("Loaded Google Sheet Data:", json);
+                
+                if (!json.table || !json.table.rows) {
+                    throw new Error("โครงสร้างข้อมูล Google Sheet ไม่ถูกต้องหรือไม่พบข้อมูล");
+                }
+                
+                allData = json.table.rows.map(row => {
+                    // ฟังก์ชันดึงค่าเซลล์ที่ปลอดภัยขึ้น ป้องกัน Error กรณีเซลล์ว่างหรือไม่มีคอลัมน์นั้น
+                    const getCell = (idx) => {
+                        if (!row.c || !row.c[idx]) return '';
+                        const cell = row.c[idx];
+                        if (cell === null) return '';
+                        return cell.v !== null && cell.v !== undefined ? cell.v : (cell.f || '');
+                    };
+                    
+                    // แปลงวันที่อย่างระมัดระวังมากขึ้น
+                    let dateVal = null;
+                    const dateCell = row.c && row.c[COL.date] ? row.c[COL.date] : null;
+                    
+                    if(dateCell) {
+                        if (typeof dateCell.v === 'string' && dateCell.v.includes('Date')) {
+                            const match = dateCell.v.match(/Date\((\d+),\s*(\d+),\s*(\d+)/);
+                            if (match) dateVal = new Date(match[1], match[2], match[3]);
+                        } else if (dateCell.f) {
+                            const parsed = new Date(dateCell.f);
+                            if (!isNaN(parsed)) dateVal = parsed;
+                        }
+                    }
+
+                    return {
+                        id: getCell(COL.id),
+                        date: dateVal,
+                        mainTask: getCell(COL.mainTask),
+                        subTask: getCell(COL.subTask),
+                        activity: getCell(COL.activity),
+                        qty: Number(getCell(COL.qty)) || 0,
+                        quality: getCell(COL.quality),
+                        portfolio: getCell(COL.portfolio)
+                    };
+                }).filter(item => item.id && item.id !== '' && item.id !== 'รหัสรายการ'); // กรองแถวว่างและ Header ออก
+
+                if (allData.length === 0) {
+                    document.getElementById('tableBody').innerHTML = `<tr><td colspan="6" class="text-center text-gray-500 py-4">พบตารางข้อมูล แต่ไม่มีรายการข้อมูลในแถว</td></tr>`;
+                }
+
+                populateFilters();
+                applyFilters();
+                
+            } catch (error) {
+                console.error("เกิดข้อผิดพลาดในการดึงข้อมูล:", error);
+                document.getElementById('tableBody').innerHTML = `<tr><td colspan="6" class="text-center text-red-500 py-6">
+                    <span class="text-lg font-bold">⚠️ ไม่สามารถโหลดข้อมูลได้</span><br><br>
+                    <div class="text-left inline-block bg-red-50 p-4 rounded-md border border-red-200">
+                        1. โปรดตรวจสอบการตั้งค่าแชร์ Google Sheet ว่าเป็น <b>"ทุกคนที่มีลิงก์" (Anyone with the link can view)</b> หรือไม่<br>
+                        2. ตรวจสอบ Sheet ID ว่าถูกต้อง<br>
+                        3. รายละเอียด Error: <i>${error.message}</i>
+                    </div>
+                </td></tr>`;
+            } finally {
+                document.getElementById('loading').classList.add('hidden');
+            }
+        }
+
+        // 3. ฟังก์ชันสร้าง Dropdown ของ Filter
+        function populateFilters() {
+            const mainTasks = [...new Set(allData.map(item => item.mainTask).filter(Boolean))].sort();
+            const subTasks = [...new Set(allData.map(item => item.subTask).filter(Boolean))].sort();
+
+            const mainSelect = document.getElementById('filterMainTask');
+            const subSelect = document.getElementById('filterSubTask');
+            
+            // เคลียร์ค่าเก่าก่อนเผื่อมีการโหลดซ้ำ
+            mainSelect.innerHTML = '<option value="">-- ทั้งหมด --</option>';
+            subSelect.innerHTML = '<option value="">-- ทั้งหมด --</option>';
+            
+            mainTasks.forEach(task => mainSelect.add(new Option(task, task)));
+            subTasks.forEach(task => subSelect.add(new Option(task, task)));
+        }
+
+        // 4. ฟังก์ชันกรองข้อมูล
+        function applyFilters() {
+            const startDate = document.getElementById('filterStartDate').value ? new Date(document.getElementById('filterStartDate').value) : null;
+            const endDate = document.getElementById('filterEndDate').value ? new Date(document.getElementById('filterEndDate').value) : null;
+            const mainTask = document.getElementById('filterMainTask').value;
+            const subTask = document.getElementById('filterSubTask').value;
+
+            filteredData = allData.filter(item => {
+                let match = true;
+                if (startDate && item.date && item.date < startDate) match = false;
+                // บวกเวลาเพิ่ม 1 วันให้ครอบคลุมเวลาถึง 23:59 น. ของวันสิ้นสุด
+                let endLimit = endDate ? new Date(endDate) : null;
+                if(endLimit) endLimit.setDate(endLimit.getDate() + 1); 
+                
+                if (endLimit && item.date && item.date >= endLimit) match = false;
+                if (mainTask && item.mainTask !== mainTask) match = false;
+                if (subTask && item.subTask !== subTask) match = false;
+                return match;
+            });
+
+            updateDashboard();
+        }
+
+        // 5. อัปเดต UI (Cards, Table, Chart)
+        function updateDashboard() {
+            // Update Cards
+            const totalQty = filteredData.reduce((sum, item) => sum + item.qty, 0);
+            const uniqueTasks = new Set(filteredData.map(item => item.mainTask + '|' + item.subTask)).size;
+            
+            document.getElementById('totalQty').textContent = totalQty.toLocaleString();
+            document.getElementById('totalTasks').textContent = uniqueTasks.toLocaleString();
+
+            // Update Table
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            if (filteredData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-gray-500 py-4">ไม่มีข้อมูลตามเงื่อนไขที่เลือก</td></tr>';
+            } else {
+                filteredData.forEach(item => {
+                    const row = `<tr>
+                        <td>${item.id}</td>
+                        <td>${item.subTask}</td>
+                        <td>${item.activity}</td>
+                        <td class="text-center font-medium">${item.qty}</td>
+                        <td>
+                            <span class="px-2 py-1 bg-gray-100 text-gray-700 text-sm rounded-full border border-gray-300">
+                                ${item.quality}
+                            </span>
+                        </td>
+                        <td class="text-blue-600 text-sm break-all">
+                            ${item.portfolio && item.portfolio.startsWith('http') 
+                                ? `<a href="${item.portfolio}" target="_blank" class="hover:underline">เปิดดูผลงาน</a>` 
+                                : item.portfolio}
+                        </td>
+                    </tr>`;
+                    tbody.insertAdjacentHTML('beforeend', row);
+                });
+            }
+
+            // Update Chart (Quality vs Quantity)
+            const chartData = {};
+            filteredData.forEach(item => {
+                const key = item.quality || 'ไม่มีการระบุ';
+                chartData[key] = (chartData[key] || 0) + item.qty;
+            });
+
+            const labels = Object.keys(chartData);
+            const data = Object.values(chartData);
+
+            if (chartInstance) chartInstance.destroy();
+            const ctx = document.getElementById('qualityChart').getContext('2d');
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'จำนวนปริมาณงาน',
+                        data: data,
+                        backgroundColor: '#fd7e14', // สีส้มตามธีม
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: true }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // 6. ฟังก์ชันสร้าง PDF (ใช้ Native Browser Print Engine)
+        function generatePDF() {
+            const printWindow = window.open('', '_blank');
+            let tableRows = '';
+            
+            if (filteredData.length === 0) {
+                tableRows = '<tr><td colspan="6" style="text-align:center;">ไม่มีข้อมูล</td></tr>';
+            } else {
+                filteredData.forEach(item => {
+                    tableRows += `
+                    <tr>
+                        <td class="col-1">${item.id}</td>
+                        <td class="col-2">${item.subTask}</td>
+                        <td class="col-3">${item.activity}</td>
+                        <td class="col-4" style="text-align:center;">${item.qty}</td>
+                        <td class="col-5">${item.quality}</td>
+                        <td class="col-6">${item.portfolio && item.portfolio.startsWith('http') ? 'มีลิงก์แนบ' : item.portfolio}</td>
+                    </tr>`;
+                });
+            }
+
+            const htmlContent = `
+                <!DOCTYPE html>
+                <html lang="th">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>รายงานสรุปข้อมูล</title>
+                    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+                    <style>
+                        @page { size: A4 landscape; margin: 15mm; }
+                        body { 
+                            font-family: 'Prompt', sans-serif; 
+                            font-size: 13px; 
+                            color: #333; 
+                            -webkit-print-color-adjust: exact; 
+                            print-color-adjust: exact;
+                        }
+                        .header { text-align: center; margin-bottom: 20px; }
+                        .header h1 { color: #fd7e14; border-bottom: 2px solid #fd7e14; padding-bottom: 10px; display: inline-block; }
+                        table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+                        th, td { border: 1px solid #e2e3e5; padding: 10px; page-break-inside: avoid; }
+                        th { background-color: #d1e7dd; color: #000; font-weight: 600; }
+                        tr:nth-child(even) { background-color: #dcf5f7; }
+                        tr:nth-child(odd) { background-color: #ffffff; }
+                        .col-1 { width: 15%; }
+                        .col-2 { width: 20%; }
+                        .col-3 { width: 25%; }
+                        .col-4 { width: 10%; }
+                        .col-5 { width: 15%; }
+                        .col-6 { width: 15%; word-break: break-all; }
+                        .signature-section { 
+                            display: flex; 
+                            justify-content: space-around; 
+                            margin-top: 50px; 
+                            page-break-inside: avoid;
+                        }
+                        .signature-box { text-align: center; width: 20%; }
+                        .signature-line { 
+                            border-bottom: 1px dotted #333; 
+                            width: 70%; 
+                            margin: 40px auto 10px; 
+                        }
+                    </style>
+                </head>
+                <body onload="setTimeout(function(){ window.print(); }, 500)">
+                    <div class="header">
+                        <h1>รายงานสรุปผลการปฏิบัติงาน</h1>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="col-1">รหัสรายการ</th>
+                                <th class="col-2">งานย่อย</th>
+                                <th class="col-3">กิจกรรม</th>
+                                <th class="col-4" style="text-align:center;">จำนวน</th>
+                                <th class="col-5">คุณภาพ</th>
+                                <th class="col-6">Portfolio</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableRows}
+                        </tbody>
+                    </table>
+                    <div class="signature-section">
+                        <div class="signature-box">
+                            <div class="signature-line"></div>
+                            <p>(น.ส.สุนิสา บงแก้ว)</p>
+                            <p><b>ผู้รับจ้าง</b></p>
+                        </div>
+                        <div class="signature-box">
+                            <div class="signature-line"></div>
+                            <p>(นายประเสริฐ พลหล้า)</p>
+                            <p><b>กรรมการตรวจรับพัสดุ</b></p>
+                        </div>
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            printWindow.document.open();
+            printWindow.document.write(htmlContent);
+            printWindow.document.close();
+        }
+
+        document.getElementById('filterStartDate').addEventListener('change', applyFilters);
+        document.getElementById('filterEndDate').addEventListener('change', applyFilters);
+        document.getElementById('filterMainTask').addEventListener('change', applyFilters);
+        document.getElementById('filterSubTask').addEventListener('change', applyFilters);
+
+        window.onload = fetchData;
+    </script>
+</body>
+</html>
